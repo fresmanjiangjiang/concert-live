@@ -141,9 +141,26 @@
     menu.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { app.setQuality(b.dataset.q); closeMenu(); }));
     document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.settings')) closeMenu(); });
     $('#reveal').addEventListener('click', () => { body.classList.remove('ui-hidden'); wake(); });
-    $('#btnFull').addEventListener('click', () => {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-      else document.exitFullscreen?.();
+    // Fullscreen the outer page. Fullscreening just the canvas would bypass
+    // the rotated viewport in browsers without orientation locking.
+    const landscape = document.documentElement.classList.contains('landscape');
+    const host = landscape ? window.parent : window;
+    const doc = host.document;
+    const isFull = () => doc.fullscreenElement || doc.webkitFullscreenElement;
+    if (landscape && !doc.fullscreenEnabled && !doc.webkitFullscreenEnabled) $('#btnFull').hidden = true;
+    async function enterFull() {
+      const root = doc.documentElement;
+      const request = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (!request || isFull()) return;
+      try {
+        await request.call(root);
+        if (landscape && isFull()) await host.screen.orientation?.lock?.('landscape');
+      } catch (_) { /* The outer page keeps the show horizontal without these APIs. */ }
+    }
+    $('#btnFull').addEventListener('click', async () => {
+      if (!isFull()) return enterFull();
+      try { await (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc); }
+      catch (_) { /* Already leaving fullscreen. */ }
     });
     $('#btnHide').addEventListener('click', () => { body.classList.add('ui-hidden'); closeMenu(); });
 
@@ -256,7 +273,12 @@
         return new Promise((res) => {
           const boot = $('#boot');
           boot.classList.add('is-ready');
-          const go = (snd) => { window.removeEventListener('keydown', onKey); res(snd); };
+          const go = (snd) => {
+            window.removeEventListener('keydown', onKey);
+            res(snd);
+            // Let the audio handler use the same tap before fullscreen consumes it.
+            if (landscape) Promise.resolve().then(enterFull);
+          };
           const onKey = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(true); } };
           $('#btnEnter').addEventListener('click', () => go(true), { once: true });
           $('#btnSilent').addEventListener('click', () => go(false), { once: true });

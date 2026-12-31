@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=contain">
+<meta name="theme-color" content="#080505">
+<title>万兽之王 · 鸟巢 — King of Beasts Live</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #080505; }
+  /* Rotate the viewport as a unit so WebGL, media queries and pointer coordinates agree. */
+  iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+  @media (orientation: portrait) {
+    iframe {
+      left: 100%; width: 100vh; width: 100dvh; height: 100vw;
+      transform: rotate(90deg); transform-origin: top left;
+    }
+  }
+</style>
+</head>
+<body>
+<iframe id="concert-landscape" title="万兽之王 · 横屏演出" allow="autoplay; fullscreen"></iframe>
+<script>
+  const player = document.getElementById('concert-landscape');
+  player.src = './index.html' + location.search + location.hash;
+</script>
+</body>
+</html>

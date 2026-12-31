@@ -12,6 +12,12 @@
 window.KOB_MOBILE = /android|iphone|ipad|mobile/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent)) ||
   matchMedia('(pointer: coarse) and (max-width: 1024px)').matches;
+// Keep desktop, embedded players and the capture API on their original viewport.
+if (window.frameElement?.id === 'concert-landscape') document.documentElement.classList.add('landscape');
+if (window.KOB_MOBILE && window === window.top && /^https?:$/.test(location.protocol) &&
+    !/^(1|true|yes|on)$/i.test(new URLSearchParams(location.search).get('capture'))) {
+  location.replace('./landscape.html' + location.search + location.hash);
+}
 // On phones the loader requests byte ranges. Don't also preload the full file.
 if (location.protocol !== 'file:' && !window.KOB_MOBILE) {
   const preload = document.createElement('link');
@@ -26,7 +32,7 @@ if (!window.KOB_MOBILE) {
   document.head.appendChild(font);
 }
 </script>
-<link rel="stylesheet" href="css/show.css?v=19">
+<link rel="stylesheet" href="css/show.css?v=19-landscape1">
 <link rel="stylesheet" href="css/music.css?v=19">
 
 <!--
@@ -365,7 +371,7 @@ window.KOB_CONFIG = {
 <script defer src="js/kob-sfx.js?v=19"></script>
 <script defer src="js/kob-world.js?v=19"></script>
 <script defer src="js/kob-post.js?v=19"></script>
-<script defer src="js/kob-ui.js?v=19"></script>
+<script defer src="js/kob-ui.js?v=19-landscape1"></script>
 <script defer src="js/kob-deck.js?v=19"></script>
 <script defer src="js/audio.js?v=19"></script>
 <script defer src="local-playlist.js"></script>

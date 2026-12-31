@@ -600,3 +600,30 @@ body.touch-input .boot__hint { display: none; }
   .fps-entry button { padding: 4px 0; font-size: 11px; }
   .fps-entry #fpsHere { font-size: 10px; }
 }
+
+/* Keep the stage centre clear even with browser bars on short phones. */
+.landscape #btnFull[hidden] { display: none; }
+@media (max-height: 500px) {
+  .landscape .mode span, .landscape .resume b, .landscape .resume small,
+  .landscape .explore__now em, .landscape .brand__live em { display: none; }
+  .landscape #dock { gap: 18px; }
+  .landscape #deck { top: 54px; bottom: 60px; left: var(--m); right: auto; height: auto; }
+  .landscape .rail {
+    top: 50%; left: 0; bottom: auto; transform: translateY(-50%); flex-direction: column;
+    max-height: 100%; gap: 1px; padding: 3px;
+  }
+  .landscape .rail button { width: 46px; min-height: 0; height: 46px; gap: 2px; }
+  .landscape .rail button svg { width: 16px; height: 16px; }
+  .landscape .sheet { left: 62px; right: auto; top: 0; bottom: 0; width: min(318px, 72vw); height: auto; }
+  .landscape #player { max-height: none; }
+  .landscape #lower { left: calc(var(--m) + 66px); bottom: var(--bot-h); }
+  .landscape .deck-open #toast { opacity: 0; }
+  .landscape .btn-silent { min-height: 38px; }
+  .landscape .boot__enter { gap: 8px; }
+}
+@media (max-height: 290px) {
+  .landscape .rail button span { display: none; }
+  .landscape .boot__title { margin: 4px 0 10px; font-size: 42px; }
+  .landscape .boot__sub { font-size: 10px; }
+  .landscape .boot__err { margin-top: 8px; padding: 8px 12px; }
+}
