@@ -1,0 +1,75 @@
+/* A fifth tab uses the same sheet and hide / pointer lock rules as the deck. */
+.rail [data-tab="music"].playing:not(.is-on) { color: var(--gold-2); }
+#player {
+  background: linear-gradient(155deg, rgba(43, 31, 21, .88), rgba(9, 8, 10, .91) 38%, rgba(9, 8, 10, .84));
+  border-color: var(--hair);
+}
+#player header {
+  position: sticky; top: 0; z-index: 1; flex: none;
+  background: #191617; box-shadow: 0 -16px 0 16px #191617;
+}
+#player header nav { display: flex; gap: 2px; }
+#player [data-jump] { min-width: 42px; -webkit-tap-highlight-color: #f0b85a28; }
+#songMeter { width: 48px; height: 14px; margin-right: auto; margin-left: 8px; }
+#player button:not(.close) {
+  cursor: pointer; border: 0; background: transparent; padding: 0;
+  color: var(--ink-2); border-radius: 8px; font-size: 12px; min-height: 34px;
+}
+#player button:disabled { cursor: default; opacity: .42; }
+#player button:not(:disabled):hover { color: white; background-color: #ffffff12; }
+.now-playing { padding: 4px 0 12px; }
+.song-meta, .song-library, .song-controls, .mix-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.song-meta { color: var(--ink-2); font: 11px/1.4 var(--mono); }
+#songStatus { color: var(--gold-2); font: 12px/1.4 var(--cn); letter-spacing: .08em; }
+#songTitle {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  margin-top: 5px; color: var(--ink); font-size: 17px; font-weight: 500;
+}
+#player input[type=range] {
+  display: block; width: 100%; min-width: 0; height: 28px; margin: 0; appearance: none;
+  cursor: pointer; touch-action: none; background: transparent; accent-color: var(--gold);
+}
+#player input::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 4px; background: linear-gradient(to right, var(--gold) var(--fill), #ffffff24 var(--fill));
+}
+#player input::-webkit-slider-thumb {
+  appearance: none; width: 12px; height: 12px; margin-top: -4.5px;
+  background: var(--ink); border-radius: 50%; box-shadow: 0 1px 6px #0009;
+}
+.song-controls { margin-top: 10px; }
+#player .song-controls button { width: 42px; height: 42px; display: grid; place-items: center; }
+.song-controls svg { width: 19px; height: 19px; fill: currentColor; }
+#player #songPlay { border-radius: 50%; background: linear-gradient(#ffdf9f, #efb55b); color: #211202; }
+#player #songMode { width: auto; padding: 0 9px; color: var(--gold-2); }
+#player .mix-actions button { flex: 1; border: 1px solid var(--hair); }
+#player .mix-actions [aria-pressed=true] { background: #f0b85a18; color: var(--gold-2); border-color: #f0b85a52; }
+#songMix { margin: 10px 0; }
+#songMix label { display: grid; grid-template-columns: 42px 1fr 26px; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
+#songMix span { font: 11px/1 var(--mono); color: var(--ink-3); text-align: right; }
+.song-library { border-top: 1px solid var(--hair); padding-top: 6px; }
+.song-library b { letter-spacing: .12em; font-weight: 500; }
+#player #pickSongs { color: var(--gold-2); }
+#player #songList { position: relative; overflow-y: auto; flex: 1 0 auto; max-height: 28vh; scrollbar-width: thin; }
+#player #songList button {
+  padding: 0 10px; text-align: left; display: block; width: 100%; white-space: nowrap;
+  text-overflow: ellipsis; overflow: hidden; min-height: 38px;
+}
+#player #songList [aria-current] { background: #f0b85a14; color: var(--gold-2); }
+#songMessage, #songHelp { font-size: 11px; line-height: 1.65; color: var(--ink-2); margin: 8px 0 0; }
+#songMessage { margin: 0 0 10px; color: var(--gold-2); }
+@media (max-width: 640px) {
+  .rail button { width: min(17vw, 58px); }
+  #player { max-height: calc(100dvh - 148px); }
+}
+@media (min-width: 641px) and (max-height: 470px) {
+  .rail { gap: 1px; padding: 3px; }
+  .rail button { height: clamp(38px, 11vh, 48px); gap: 2px; }
+  .rail button svg { width: 16px; height: 16px; }
+  #player { padding: 8px 12px; }
+  #player header { margin: 0; }
+  #player .now-playing { padding-top: 0; }
+  #songTitle { font-size: 15px; margin-top: 2px; }
+  .song-controls { margin-top: 4px; }
+}

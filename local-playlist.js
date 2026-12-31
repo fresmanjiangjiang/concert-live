@@ -1,0 +1,1 @@
+window.KOB_PLAYLIST = [];
