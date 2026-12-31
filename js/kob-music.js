@@ -75,7 +75,7 @@
       play.querySelector('path').setAttribute('d', active ? 'M5 5h5v14H5zm9 0h5v14h-5z' : 'M6 4l14 8-14 8z');
       $('songStatus').textContent = !local ? '演出原声' : active ? '正在播放' : '歌曲已暂停';
       $('songCount').textContent = tracks.length ? (index + 1) + ' / ' + tracks.length : '0 首';
-      $('songTitle').textContent = tracks.length ? title(tracks[index].name) : '暂无本地歌曲';
+      $('songTitle').textContent = tracks.length ? (tracks[index].slot || title(tracks[index].name)) : '暂无本地歌曲';
       $('songTitle').title = tracks[index]?.name || '';
       if (catalog.length && !tracks.length) {
         $('songTitle').textContent = '万兽之王 · 演出歌单';
