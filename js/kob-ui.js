@@ -143,11 +143,12 @@
     $('#reveal').addEventListener('click', () => { body.classList.remove('ui-hidden'); wake(); });
     // Fullscreen the outer page. Fullscreening just the canvas would bypass
     // the rotated viewport in browsers without orientation locking.
-    const landscape = document.documentElement.classList.contains('landscape');
+    const landscape = window.frameElement?.id === 'concert-landscape' &&
+      new URLSearchParams(location.search).get('landscape') === '1';
     const host = landscape ? window.parent : window;
     const doc = host.document;
     const isFull = () => doc.fullscreenElement || doc.webkitFullscreenElement;
-    if (landscape && !doc.fullscreenEnabled && !doc.webkitFullscreenEnabled) $('#btnFull').hidden = true;
+    if (KOB.mobile && !doc.fullscreenEnabled && !doc.webkitFullscreenEnabled) $('#btnFull').hidden = true;
     async function enterFull() {
       const root = doc.documentElement;
       const request = root.requestFullscreen || root.webkitRequestFullscreen;

@@ -12,9 +12,10 @@
 window.KOB_MOBILE = /android|iphone|ipad|mobile/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent)) ||
   matchMedia('(pointer: coarse) and (max-width: 1024px)').matches;
-// Keep desktop, embedded players and the capture API on their original viewport.
-if (window.frameElement?.id === 'concert-landscape') document.documentElement.classList.add('landscape');
-if (window.KOB_MOBILE && window === window.top && /^https?:$/.test(location.protocol) &&
+// Follow the phone's viewport by default. Rotation is an explicit opt-in.
+const forceLandscape = new URLSearchParams(location.search).get('landscape') === '1';
+if (window.KOB_MOBILE) document.documentElement.classList.add('landscape');
+if (forceLandscape && window.KOB_MOBILE && window === window.top && /^https?:$/.test(location.protocol) &&
     !/^(1|true|yes|on)$/i.test(new URLSearchParams(location.search).get('capture'))) {
   location.replace('./landscape.html' + location.search + location.hash);
 }
@@ -376,7 +377,7 @@ window.KOB_CONFIG = {
 <script defer src="js/kob-sfx.js?v=20"></script>
 <script defer src="js/kob-world.js?v=20"></script>
 <script defer src="js/kob-post.js?v=20"></script>
-<script defer src="js/kob-ui.js?v=20"></script>
+<script defer src="js/kob-ui.js?v=20-auto"></script>
 <script defer src="js/kob-deck.js?v=20"></script>
 <script defer src="js/audio.js?v=20"></script>
 <script defer src="local-playlist.js?v=20-list"></script>
