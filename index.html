@@ -240,6 +240,7 @@ window.KOB_CONFIG = {
         <button id="pickLyrics" disabled>选歌词</button>
         <input type="file" multiple id="lyricFiles" hidden>
         <button id="pickSongs">选择文件</button>
+        <input type="file" id="bindSong" accept="audio/*,.m4a,.flac,.opus,.weba" hidden>
         <input type="file" multiple id="songFiles" accept="audio/*,.m4a,.flac,.opus,.weba,.webm,.mp4,.lrc" hidden>
       </div>
       <p id="lyricNotice" role="status" hidden></p>
@@ -378,7 +379,7 @@ window.KOB_CONFIG = {
 <script defer src="js/kob-ui.js?v=20"></script>
 <script defer src="js/kob-deck.js?v=20"></script>
 <script defer src="js/audio.js?v=20"></script>
-<script defer src="local-playlist.js"></script>
+<script defer src="local-playlist.js?v=20-list"></script>
 <script defer src="js/kob-lyrics.js?v=20"></script>
 <script defer src="js/kob-music.js?v=20"></script>
 <script defer src="js/kob-stage.js?v=20"></script>

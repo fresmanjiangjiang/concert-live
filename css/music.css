@@ -61,6 +61,8 @@
   text-overflow: ellipsis; overflow: hidden; min-height: 38px;
 }
 #player #songList [aria-current] { background: #f0b85a14; color: var(--gold-2); }
+.catalog-hint { font-size: 11px; color: var(--gold-2); padding: 8px 0; }
+#player #songList .catalog-song::before { content: '＋'; margin-right: 8px; color: var(--gold); }
 #songMessage, #songHelp { font-size: 11px; line-height: 1.65; color: var(--ink-2); margin: 8px 0 0; }
 #songMessage { margin: 0 0 10px; color: var(--gold-2); }
 @media (max-width: 640px) {

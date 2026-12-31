@@ -12,6 +12,16 @@
       .filter(p => typeof p === 'string' && !p.split('/').some(part => !part || part === '..'))
       .map(name => ({ name, url: 'music/' + name.split('/').map(encodeURIComponent).join('/'), lrc: window.KOB_LYRICS?.[name] }));
     const key = name => title(name).normalize('NFC').toLowerCase();
+    const catalog = window.KOB_CATALOG || [];
+    const normalize = s => s.normalize('NFC').toLowerCase().replace(/^\d+[. _-]+/, '').trim();
+    function match(name) {
+      const value = normalize(title(name));
+      return catalog.find(t => {
+        const [song, artist] = t.split(' - ');
+        return [t, song, artist + ' - ' + song].some(part => normalize(part) === value);
+      });
+    }
+    let binding = null;
     const localLyrics = new Map();
     for (const track of tracks) {
       const id = key(track.name);
@@ -67,10 +77,14 @@
       $('songCount').textContent = tracks.length ? (index + 1) + ' / ' + tracks.length : '0 首';
       $('songTitle').textContent = tracks.length ? title(tracks[index].name) : '暂无本地歌曲';
       $('songTitle').title = tracks[index]?.name || '';
+      if (catalog.length && !tracks.length) {
+        $('songTitle').textContent = '万兽之王 · 演出歌单';
+        $('songCount').textContent = catalog.length + ' 首';
+      }
       $('songOriginal').disabled = !local;
       $('songMute').textContent = KOBAudio.isOn() ? '一键静音' : '取消静音';
       const msg = problem || (!tracks.length
-        ? '点「歌单 → 选择文件」添加本机歌曲和同名 LRC，也可分开选歌词。文件不上传，刷新后需重新选择。'
+        ? '内置 39 首曲目名称。点「歌单」关联本机音频，或用「添加歌曲」多选歌曲和同名 LRC。文件不上传。'
         : local && !KOBAudio.isOn() ? '总声音已静音 · 按 M 或点「取消静音」' : '');
       $('songMessage').textContent = msg;
       $('songMessage').hidden = !msg;
@@ -138,22 +152,43 @@
       choose((index + direction + n) % n, true);
     }
 
-    function library() {
+    function library(keepPlaying = false) {
       $('pickLyrics').disabled = !tracks.length;
       list.replaceChildren();
       tracks.forEach((track, i) => {
         const row = document.createElement('button');
-        row.textContent = title(track.name);
+        row.textContent = track.slot || title(track.name);
         row.title = track.name;
         row.addEventListener('click', () => { choose(i, true); panel.scrollTop = 0; });
         list.append(row);
       });
+      if (catalog.length) {
+        $('pickSongs').textContent = '添加歌曲';
+        const remaining = catalog.filter(name => !tracks.some(t => t.slot === name));
+        if (remaining.length) {
+          const hint = document.createElement('div');
+          hint.className = 'catalog-hint';
+          hint.textContent = '演出歌单 · 点曲名关联本机音频';
+          list.append(hint);
+        }
+        for (const name of remaining) {
+          const row = document.createElement('button');
+          row.className = 'catalog-song';
+          row.textContent = name;
+          row.onclick = () => { binding = name; $('bindSong').click(); };
+          list.append(row);
+        }
+      }
       for (const b of document.querySelectorAll('.song-controls button')) b.disabled = !tracks.length;
       $('songHelp').textContent = enhanced
-        ? '歌曲混响与频谱可用 · 选择文件仅替换本次歌单'
+        ? (catalog.length ? '音频和歌词仅在本机使用，刷新后重新添加。' : '歌曲混响与频谱可用 · 选择文件仅替换本次歌单')
         : '双击网页时混响只作用于现场声。点「选择文件」多选歌曲，可为本次歌单启用歌曲混响与频谱。';
       $('songHelp').textContent += ' 可同时选入同名 LRC。也可点「选歌词」为当前歌曲单选一份 LRC，多选时按文件名匹配。文件仅在本机读取。';
-      if (tracks.length) choose(0, false);
+      if (keepPlaying) {
+        list.children[index].setAttribute('aria-current', 'true');
+        app.lyrics.select(tracks[index].lrc);
+        render();
+      } else if (tracks.length) choose(0, false);
       else { app.lyrics.select(''); render(); }
     }
 
@@ -165,7 +200,8 @@
       $('lyricNotice').hidden = false;
     }
     let selection = 0;
-    $('lyricFiles').onchange = $('songFiles').onchange = async e => {
+    $('bindSong').onchange = $('lyricFiles').onchange = $('songFiles').onchange = async e => {
+      const slot = e.target === $('bindSong') ? binding : null;
       const lyricsOnly = e.target === $('lyricFiles');
       const selected = tracks[index];
       const files = [...e.target.files];
@@ -193,11 +229,32 @@
         for (const track of tracks) {
           const text = lyricsOnly && files.length === 1
             ? (track === selected ? texts.values().next().value : null)
-            : texts.get(key(track.name));
+            : texts.get(key(track.name)) || texts.get(normalize(track.slot || ''));
           if (text) { track.lrc = text; matched++; }
         }
         app.lyrics.select(tracks[index]?.lrc);
         notice(matched ? '已为 ' + matched + ' 首歌曲匹配歌词' : '未匹配，请检查歌曲与歌词是否同名。');
+        return;
+      }
+      if (catalog.length) {
+        const previous = tracks[index];
+        for (const file of songs) {
+          const name = slot || match(file.name);
+          const existing = tracks.find(t => name ? t.slot === name : key(t.name) === key(file.name));
+          const lrc = texts.get(key(file.name)) || texts.get(normalize(name || ''));
+          if (existing) {
+            if (lrc) existing.lrc = lrc;
+          } else tracks.push({ name: file.name, slot: name, file, lrc });
+        }
+        const rank = t => t.slot ? catalog.indexOf(t.slot) : catalog.length;
+        tracks.sort((a,b) => rank(a) - rank(b));
+        if (previous) index = tracks.indexOf(previous);
+        enhanced = true;
+        problem = '';
+        library(!!previous);
+        if (slot) choose(tracks.findIndex(t => t.slot === slot), true);
+        notice('本机可播放 ' + tracks.length + ' 首 · 已配歌词 ' + tracks.filter(t => t.lrc).length + ' 首');
+        panel.scrollTop = 0;
         return;
       }
       original();
