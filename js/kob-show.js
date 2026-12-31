@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).show = '19';
+(window.KOB_FILES = window.KOB_FILES || {}).show = '20';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — show programme
    · chapters + camera path (play mode)

@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).ui = '19';
+(window.KOB_FILES = window.KOB_FILES || {}).ui = '20';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — interface
    SHOW (directed), EXPLORE (free camera), FPS (first-person walking).

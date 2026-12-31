@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).deck = '19';
+(window.KOB_FILES = window.KOB_FILES || {}).deck = '20';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — the layout builder (light signs + drone fleets)
    Assemble the surroundings freely: add signs and fleets, place them on the mini-map, give each its

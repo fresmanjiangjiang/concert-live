@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).music = '19';
+(window.KOB_FILES = window.KOB_FILES || {}).music = '20';
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -10,7 +10,14 @@
     const hasManifest = Array.isArray(window.KOB_PLAYLIST);
     let tracks = (hasManifest ? window.KOB_PLAYLIST : [])
       .filter(p => typeof p === 'string' && !p.split('/').some(part => !part || part === '..'))
-      .map(name => ({ name, url: 'music/' + name.split('/').map(encodeURIComponent).join('/') }));
+      .map(name => ({ name, url: 'music/' + name.split('/').map(encodeURIComponent).join('/'), lrc: window.KOB_LYRICS?.[name] }));
+    const key = name => title(name).normalize('NFC').toLowerCase();
+    const localLyrics = new Map();
+    for (const track of tracks) {
+      const id = key(track.name);
+      // Do not guess between same-named songs in different folders.
+      localLyrics.set(id, localLyrics.has(id) ? null : track.lrc);
+    }
     let enhanced = location.protocol !== 'file:', objectURL = null;
     let index = 0, mode = 0, local = false, dragging = false, problem = '', request = 0;
     const panel = $('player'), meter = $('songMeter').getContext('2d');
@@ -50,6 +57,7 @@
     }
 
     function render() {
+      app.lyrics.active = local;
       const active = local && !audio.paused;
       const label = active ? '暂停' : '播放';
       play.title = label;
@@ -62,7 +70,7 @@
       $('songOriginal').disabled = !local;
       $('songMute').textContent = KOBAudio.isOn() ? '一键静音' : '取消静音';
       const msg = problem || (!tracks.length
-        ? '点「选择文件」添加自己设备上的歌曲。歌曲只在当前浏览器播放，刷新后需重新选择。'
+        ? '点「歌单 → 选择文件」添加本机歌曲和同名 LRC，也可分开选歌词。文件不上传，刷新后需重新选择。'
         : local && !KOBAudio.isOn() ? '总声音已静音 · 按 M 或点「取消静音」' : '');
       $('songMessage').textContent = msg;
       $('songMessage').hidden = !msg;
@@ -104,6 +112,7 @@
     }
 
     function choose(i, autoplay) {
+      $('lyricNotice').hidden = true;
       request++;
       audio.pause();
       dragging = false;
@@ -111,6 +120,7 @@
       list.children[index]?.removeAttribute('aria-current');
       index = i;
       const track = tracks[i];
+      app.lyrics.select(track.lrc);
       if (objectURL) URL.revokeObjectURL(objectURL);
       objectURL = track.file ? URL.createObjectURL(track.file) : null;
       audio.src = objectURL || track.url;
@@ -129,6 +139,7 @@
     }
 
     function library() {
+      $('pickLyrics').disabled = !tracks.length;
       list.replaceChildren();
       tracks.forEach((track, i) => {
         const row = document.createElement('button');
@@ -141,20 +152,62 @@
       $('songHelp').textContent = enhanced
         ? '歌曲混响与频谱可用 · 选择文件仅替换本次歌单'
         : '双击网页时混响只作用于现场声。点「选择文件」多选歌曲，可为本次歌单启用歌曲混响与频谱。';
+      $('songHelp').textContent += ' 可同时选入同名 LRC。也可点「选歌词」为当前歌曲单选一份 LRC，多选时按文件名匹配。文件仅在本机读取。';
       if (tracks.length) choose(0, false);
-      else render();
+      else { app.lyrics.select(''); render(); }
     }
 
     $('pickSongs').onclick = () => $('songFiles').click();
-    $('songFiles').onchange = e => {
+    // Some mobile file pickers hide .lrc when an audio MIME filter is present.
+    $('pickLyrics').onclick = () => $('lyricFiles').click();
+    function notice(message) {
+      $('lyricNotice').textContent = message;
+      $('lyricNotice').hidden = false;
+    }
+    let selection = 0;
+    $('lyricFiles').onchange = $('songFiles').onchange = async e => {
+      const lyricsOnly = e.target === $('lyricFiles');
+      const selected = tracks[index];
       const files = [...e.target.files];
+      e.target.value = '';
       if (!files.length) return;
+      const id = ++selection;
+      const sidecars = files.filter(f => /\.lrc$/i.test(f.name));
+      const songs = lyricsOnly ? [] : files.filter(f => !/\.lrc$/i.test(f.name));
+      const texts = new Map();
+      for (const file of sidecars) {
+        try {
+          const bytes = await file.arrayBuffer();
+          const encoding = bytes[0] === 255 && bytes[1] === 254 ? 'utf-16le' : 'utf-8';
+          let text = new TextDecoder(encoding).decode(bytes);
+          if (text.includes('\uFFFD')) text = new TextDecoder('gb18030').decode(bytes);
+          if (KOB.parseLRC(text).length) texts.set(key(file.name), text);
+        }
+        catch { /* A missing sidecar must not prevent audio playback. */ }
+      }
+      if (selection !== id) return;
+      if (!songs.length) {
+        if (!texts.size) return notice('请选择带时间戳的 .lrc 歌词文件。');
+        if (!tracks.length) return notice('请先选择歌曲，或同时选择音频和同名 LRC。');
+        let matched = 0;
+        for (const track of tracks) {
+          const text = lyricsOnly && files.length === 1
+            ? (track === selected ? texts.values().next().value : null)
+            : texts.get(key(track.name));
+          if (text) { track.lrc = text; matched++; }
+        }
+        app.lyrics.select(tracks[index]?.lrc);
+        notice(matched ? '已为 ' + matched + ' 首歌曲匹配歌词' : '未匹配，请检查歌曲与歌词是否同名。');
+        return;
+      }
       original();
       const order = new Intl.Collator('zh-CN', { numeric: true });
-      tracks = files.sort((a, b) => order.compare(a.name, b.name)).map(file => ({ name: file.name, file }));
+      tracks = songs.sort((a, b) => order.compare(a.name, b.name)).map(file => ({
+        name: file.name, file, lrc: texts.get(key(file.name)) || localLyrics.get(key(file.name)),
+      }));
       enhanced = true;
-      e.target.value = '';
       library();
+      if (sidecars.length) notice('已匹配歌词 ' + tracks.filter(t => t.lrc).length + ' / ' + tracks.length + ' 首');
       panel.scrollTop = 0;
     };
     play.onclick = () => {

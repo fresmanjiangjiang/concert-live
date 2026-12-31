@@ -32,8 +32,8 @@ if (!window.KOB_MOBILE) {
   document.head.appendChild(font);
 }
 </script>
-<link rel="stylesheet" href="css/show.css?v=19-landscape1">
-<link rel="stylesheet" href="css/music.css?v=19">
+<link rel="stylesheet" href="css/show.css?v=20">
+<link rel="stylesheet" href="css/music.css?v=20">
 
 <!--
   ════════════════════════════════════════════════════════════════════════
@@ -84,7 +84,7 @@ if (!window.KOB_MOBILE) {
 -->
 <script>
 // the build: every script checks in with it, so a stale cached file is caught and reloaded
-window.KOB_BUILD = '19';
+window.KOB_BUILD = '20';
 window.KOB_CONFIG = {
   mode: 'play', t: 0, chapter: null, speed: 1, loop: true,
   quality: 'auto', scale: null,
@@ -232,13 +232,17 @@ window.KOB_CONFIG = {
         <button id="songOriginal">恢复原声</button>
         <button id="songMute">取消静音</button>
         <button id="songReverb" aria-pressed="true">现场混响</button>
+        <button id="songLyrics" aria-pressed="true" title="中央大屏和四座塔屏同步显示歌词">歌词开</button>
       </div>
       <div id="songMix"></div>
       <div class="song-library">
         <b>播放列表</b>
+        <button id="pickLyrics" disabled>选歌词</button>
+        <input type="file" multiple id="lyricFiles" hidden>
         <button id="pickSongs">选择文件</button>
-        <input type="file" multiple id="songFiles" accept="audio/*,.m4a,.flac,.opus,.weba,.webm,.mp4" hidden>
+        <input type="file" multiple id="songFiles" accept="audio/*,.m4a,.flac,.opus,.weba,.webm,.mp4,.lrc" hidden>
       </div>
+      <p id="lyricNotice" role="status" hidden></p>
       <div id="songList"></div>
       <p id="songHelp"></p>
     </section>
@@ -363,22 +367,23 @@ window.KOB_CONFIG = {
 </div>
 <div id="stats"></div>
 
-<script defer src="js/concert-engine.js?v=19"></script>
-<script defer src="js/kob-params.js?v=19"></script>
-<script defer src="js/kob-glsl.js?v=19"></script>
-<script defer src="js/kob-show.js?v=19"></script>
-<script defer src="js/kob-fx.js?v=19"></script>
-<script defer src="js/kob-sfx.js?v=19"></script>
-<script defer src="js/kob-world.js?v=19"></script>
-<script defer src="js/kob-post.js?v=19"></script>
-<script defer src="js/kob-ui.js?v=19-landscape1"></script>
-<script defer src="js/kob-deck.js?v=19"></script>
-<script defer src="js/audio.js?v=19"></script>
+<script defer src="js/concert-engine.js?v=20"></script>
+<script defer src="js/kob-params.js?v=20"></script>
+<script defer src="js/kob-glsl.js?v=20"></script>
+<script defer src="js/kob-show.js?v=20"></script>
+<script defer src="js/kob-fx.js?v=20"></script>
+<script defer src="js/kob-sfx.js?v=20"></script>
+<script defer src="js/kob-world.js?v=20"></script>
+<script defer src="js/kob-post.js?v=20"></script>
+<script defer src="js/kob-ui.js?v=20"></script>
+<script defer src="js/kob-deck.js?v=20"></script>
+<script defer src="js/audio.js?v=20"></script>
 <script defer src="local-playlist.js"></script>
-<script defer src="js/kob-music.js?v=19"></script>
-<script defer src="js/kob-stage.js?v=19"></script>
-<script defer src="js/kob-terrain.js?v=19"></script>
-<script defer src="js/kob-fps.js?v=19"></script>
-<script defer src="js/kob-main.js?v=19-mobile1" id="kob-main"></script>
+<script defer src="js/kob-lyrics.js?v=20"></script>
+<script defer src="js/kob-music.js?v=20"></script>
+<script defer src="js/kob-stage.js?v=20"></script>
+<script defer src="js/kob-terrain.js?v=20"></script>
+<script defer src="js/kob-fps.js?v=20"></script>
+<script defer src="js/kob-main.js?v=20" id="kob-main"></script>
 </body>
 </html>

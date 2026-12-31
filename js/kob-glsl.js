@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).glsl = '19';
+(window.KOB_FILES = window.KOB_FILES || {}).glsl = '20';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — GLSL library
    All world-space maths is in three.js / glTF space (Y up).
@@ -220,6 +220,25 @@
     vec3 red = vec3(0.55, 0.05, 0.02) * inward * smoothstep(0.0, 20.0, p.y) * (1.0 - smoothstep(45.0, 70.0, p.y));
     float flick = 0.85 + 0.15 * sin(atan(p.z, p.x) * 24.0);
     return (uUplight * nl * (0.18 + h * h * h * 1.6) * flick + red * 0.6) * w;
+  }
+  `;
+
+  // Share the same media clock across the four tower pairs and all box faces.
+  G.lyricOverlay = /* glsl */`
+  uniform sampler2D uWords;
+  uniform vec2 uLyric;
+  vec3 lyricOverlay(vec2 uv, vec3 art, float center, float pitch) {
+    if (uLyric.x < 0.5) return art;
+    float row = (uv.y - center) / pitch + 2.5 - uLyric.y;
+    float mask = texture2D(uWords, vec2(uv.x, row * 0.25)).r;
+    float edge = min(uv.y, 2.0 * center - uv.y);
+    mask *= smoothstep(0.008, 0.10, edge);
+    float current = step(2.0, row) * (1.0 - step(3.0, row));
+    vec3 ink = mix(vec3(0.43, 0.41, 0.40), vec3(2.7, 1.43, 0.35), current);
+    vec3 back = min(art, vec3(2.0)) * (0.045 + 0.25 * (1.0 - smoothstep(0.0, 0.13, edge)));
+    back += vec3(0.018, 0.013, 0.022);
+    float mark = abs(min(uv.x, 1.0 - uv.x) - 0.029) * 120.0 + abs(row - 2.5) * 18.0;
+    return mix(back, ink, max(mask, 1.0 - smoothstep(0.7, 1.2, mark)));
   }
   `;
 

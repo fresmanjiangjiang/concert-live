@@ -43,14 +43,18 @@
 .song-controls svg { width: 19px; height: 19px; fill: currentColor; }
 #player #songPlay { border-radius: 50%; background: linear-gradient(#ffdf9f, #efb55b); color: #211202; }
 #player #songMode { width: auto; padding: 0 9px; color: var(--gold-2); }
-#player .mix-actions button { flex: 1; border: 1px solid var(--hair); }
+#player .mix-actions button { flex: 1; border: 1px solid var(--hair); white-space: nowrap; }
+#player .mix-actions { gap: 4px; }
+@media (pointer: coarse) { #player .mix-actions button { min-height: 38px; } }
 #player .mix-actions [aria-pressed=true] { background: #f0b85a18; color: var(--gold-2); border-color: #f0b85a52; }
 #songMix { margin: 10px 0; }
 #songMix label { display: grid; grid-template-columns: 42px 1fr 26px; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
 #songMix span { font: 11px/1 var(--mono); color: var(--ink-3); text-align: right; }
 .song-library { border-top: 1px solid var(--hair); padding-top: 6px; }
 .song-library b { letter-spacing: .12em; font-weight: 500; }
-#player #pickSongs { color: var(--gold-2); }
+#player #pickSongs, #player #pickLyrics { color: var(--gold-2); padding: 0 6px; min-height: 40px; }
+.song-library b { margin-right: auto; }
+#lyricNotice { margin: 0 0 6px; font-size: 12px; color: var(--gold-2); }
 #player #songList { position: relative; overflow-y: auto; flex: 1 0 auto; max-height: 28vh; scrollbar-width: thin; }
 #player #songList button {
   padding: 0 10px; text-align: left; display: block; width: 100%; white-space: nowrap;

@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).terrain = '19';
+(window.KOB_FILES = window.KOB_FILES || {}).terrain = '20';
 (function () {
   'use strict';
   const KOB = window.KOB;

@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).sfx = '19';
+(window.KOB_FILES = window.KOB_FILES || {}).sfx = '20';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — special effects, build 12
    Twenty more set pieces, eleven in the bowl and nine outside. Every one is ADDED effect geometry

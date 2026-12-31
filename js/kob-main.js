@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).main = '19';
+(window.KOB_FILES = window.KOB_FILES || {}).main = '20';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — main
    boot · venue prep (materials, light rig) · show runtime · director camera
@@ -41,7 +41,7 @@
   }
 
   // every script stamps the build it belongs to; a mismatch means the browser served a stale copy
-  const FILES = ['params', 'glsl', 'show', 'fx', 'sfx', 'world', 'post', 'ui', 'deck', 'audio', 'music', 'stage', 'terrain', 'fps', 'main'];
+  const FILES = ['params', 'glsl', 'show', 'fx', 'sfx', 'world', 'post', 'ui', 'deck', 'audio', 'lyrics', 'music', 'stage', 'terrain', 'fps', 'main'];
   async function freshness() {
     const want = String(window.KOB_BUILD || '');
     const got = window.KOB_FILES || {};
@@ -550,6 +550,7 @@
     if (MATS.ST_Grass) MATS.ST_Grass.color.setRGB(0.05, 0.11, 0.04);
 
     /* LED screens ------------------------------------------------------ */
+    const lyrics = KOB.makeLyrics(THREE, mobile);
     const titleTex = MATS.RT_Title && MATS.RT_Title.map;
     const ledU = {
       uLedLevel: { value: 0 }, uIgnite: { value: -0.05 }, uSceneA: { value: 0 }, uSceneB: { value: 0 }, uSceneMix: { value: 0 },
@@ -562,12 +563,15 @@
       m.color.setRGB(0.012, 0.012, 0.014); m.roughness = 0.22; m.metalness = 0; m.emissive.setRGB(1, 1, 1); m.emissiveIntensity = 1;
       const local = { uFace: { value: face }, uFaceSize: { value: new THREE.Vector2(w, h) } };
       patch(m, 'ledbox' + face, {
-        uniforms: Object.assign({}, ledU, local), pars: G.ledBox,
+        uniforms: Object.assign({}, ledU, local, lyrics.uniforms(face === 2 ? 'end' : 'long')), pars: G.ledBox + G.lyricOverlay,
         emissive: `{
           vec3 art = vec3(0.0);
           #ifdef USE_EMISSIVEMAP
             art = texture2D(emissiveMap, vEmissiveMapUv).rgb;
-            totalEmissiveRadiance = ledBox(vEmissiveMapUv, art);
+            vec2 textUv = vEmissiveMapUv;
+            if (uFace == 1.0) textUv.x = 1.0 - textUv.x;
+            // The box collar crosses UV y=0.53–0.545. Place it between rows.
+            totalEmissiveRadiance = lyricOverlay(textUv, ledBox(vEmissiveMapUv, art), 0.395, 0.26);
           #endif
         }`,
       });
@@ -591,11 +595,11 @@
       const c = KOB.TOWER_COL[q];
       const tu = { uTowerOn: { value: 0 }, uTowerLevel: { value: 2.2 }, uTowerCol: { value: new V3(c[0], c[1], c[2]) }, uTowerFlash: { value: 0 } };
       patch(m, 'tower', {
-        uniforms: tu, pars: G.ledTower,
+        uniforms: Object.assign(tu, lyrics.uniforms('tower')), pars: G.ledTower + G.lyricOverlay,
         emissive: `{
           #ifdef USE_EMISSIVEMAP
             vec3 art = texture2D(emissiveMap, vEmissiveMapUv).rgb;
-            totalEmissiveRadiance = ledTower(vEmissiveMapUv, art);
+            totalEmissiveRadiance = lyricOverlay(vEmissiveMapUv, ledTower(vEmissiveMapUv, art), 0.5, 0.31);
           #endif
         }`,
       });
@@ -1824,6 +1828,7 @@
     let lastRF = 0;
     const shaftV = new V3(), boxCentre = new V3(0, 23.7, 0);
     function renderFrame(now) {
+      lyrics.update();
       renderer.info.reset();
       world.update(S, camera.position);
       if (Q.mirrorEvery && (ctx.frame % Q.mirrorEvery === 0 || !U.uMirror.value)) { U.uMirrorK.value = 1; updateMirror(); }
@@ -1863,6 +1868,7 @@
     }
 
     /* ── UI + input ──────────────────────────────────────────────────── */
+    app.lyrics = lyrics;
     const ui = KOB.makeUI(app);
     app.fps = KOB.makeFPS(canvas, app, ui, KOB.makeTerrain(THREE, meshes, performer));
     ui.setQuality(P.quality === 'auto' ? 'auto' : quality, quality);
