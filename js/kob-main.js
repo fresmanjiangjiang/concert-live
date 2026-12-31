@@ -55,6 +55,73 @@
     return false;
   }
 
+  // Build 19. Update the byte count and pinned mirror together when replacing mobile.glb.
+  const venueBytes = 5298236;
+  const venueSources = [
+    'mobile.glb',
+    'https://cdn.jsdelivr.net/gh/fresmanjiangjiang/concert-live@db34e8e04b5f0d7cccdb638e5a55c18d8c4ddb89/mobile.glb'
+  ];
+  function venuePart(source, first, last) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      let idle;
+      function fail(reason) {
+        clearTimeout(idle);
+        reject(new Error(reason));
+      }
+      function progress(bytes) {
+        clearTimeout(idle);
+        idle = setTimeout(() => { fail('连续 30 秒无进度'); xhr.abort(); }, 30000);
+        const n = Math.min(venueBytes, bytes + (xhr.status === 200 ? 0 : first));
+        bootUI.boot(0.25 + 0.34 * n / venueBytes,
+          (source ? '备用线路' : '主线路') + ' · 已加载 ' + (n / 1e6).toFixed(1) + ' / 5.3 MB');
+      }
+      xhr.open('GET', venueSources[source], true);
+      xhr.responseType = 'arraybuffer';
+      // A simple GET on the mirror also works in browsers that block cross-origin Range.
+      if (!source) xhr.setRequestHeader('Range', 'bytes=' + first + '-' + last);
+      xhr.onprogress = e => progress(e.loaded);
+      xhr.onerror = () => fail('网络连接失败');
+      xhr.onload = () => {
+        clearTimeout(idle);
+        const data = xhr.response;
+        if (xhr.status === 206) {
+          const expected = 'bytes ' + first + '-' + last + '/' + venueBytes;
+          if (xhr.getResponseHeader('Content-Range') !== expected ||
+              !data || data.byteLength !== last - first + 1) return fail('分段数据不完整');
+        } else if (xhr.status === 200) {
+          if (!data || data.byteLength !== venueBytes) return fail('模型大小不符');
+        } else return fail('HTTP ' + xhr.status);
+        resolve(data);
+      };
+      xhr.send();
+      progress(0);
+    });
+  }
+  async function loadMobileVenue() {
+    const step = 1024 * 1024;
+    const result = new Uint8Array(venueBytes);
+    let mirrorTried = false;
+    for (let first = 0; first < venueBytes; first += step) {
+      const last = Math.min(venueBytes, first + step) - 1;
+      const errors = [];
+      let data;
+      for (const source of (mirrorTried ? [0, 0] : [0, 1, 0])) {
+        if (source) mirrorTried = true;
+        try {
+          data = await venuePart(source, first, last);
+          break;
+        } catch (e) {
+          errors.push((source ? '备用线路 ' : '主线路 ') + e.message);
+        }
+      }
+      if (!data) throw Error('场馆下载失败（第 ' + (1 + first / step) + ' 段）' + errors.join('，'));
+      if (data.byteLength === venueBytes) return data;
+      result.set(new Uint8Array(data), first);
+    }
+    return result.buffer;
+  }
+
   (async function boot() {
     if (!(await freshness())) return;
     console.log('[kob] build ' + window.KOB_BUILD);
@@ -81,23 +148,14 @@
     const { THREE, GLTFLoader, DRACOLoader, OrbitControls } = engine;
     bootUI.boot(0.25, mobile ? '正在加载手机场馆 · 5.3 MB' : '正在加载场馆…');
     let buf = null;
-    if (/^https?:/.test(location.protocol)) {
+    if (mobile && /^https?:/.test(location.protocol)) {
+      buf = await loadMobileVenue();
+    } else if (/^https?:/.test(location.protocol)) {
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), 90000);
       try {
-        const r = await fetch(mobile ? 'mobile.glb' : 'model.glb', { signal: ctl.signal });
-        if (mobile && r.ok && r.body) {
-          const reader = r.body.getReader(), chunks = [];
-          let bytes = 0;
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            chunks.push(value);
-            bytes += value.length;
-            bootUI.boot(0.25 + 0.34 * Math.min(1, bytes / 5298236), '已加载场馆 ' + (bytes / 1e6).toFixed(1) + ' MB');
-          }
-          buf = await new Blob(chunks).arrayBuffer();
-        } else if (r.ok) buf = await r.arrayBuffer();
+        const r = await fetch('model.glb', { signal: ctl.signal });
+        if (r.ok) buf = await r.arrayBuffer();
       } catch (e) { /* desktop can fall back to the embedded copy */ }
       finally { clearTimeout(timer); }
     }

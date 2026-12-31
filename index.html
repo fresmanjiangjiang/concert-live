@@ -12,10 +12,11 @@
 window.KOB_MOBILE = /android|iphone|ipad|mobile/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent)) ||
   matchMedia('(pointer: coarse) and (max-width: 1024px)').matches;
-if (location.protocol !== 'file:') {
+// On phones the loader requests byte ranges. Don't also preload the full file.
+if (location.protocol !== 'file:' && !window.KOB_MOBILE) {
   const preload = document.createElement('link');
   preload.rel = 'preload'; preload.as = 'fetch'; preload.crossOrigin = 'anonymous';
-  preload.href = window.KOB_MOBILE ? 'mobile.glb' : 'model.glb';
+  preload.href = 'model.glb';
   document.head.appendChild(preload);
 }
 if (!window.KOB_MOBILE) {
@@ -372,6 +373,6 @@ window.KOB_CONFIG = {
 <script defer src="js/kob-stage.js?v=19"></script>
 <script defer src="js/kob-terrain.js?v=19"></script>
 <script defer src="js/kob-fps.js?v=19"></script>
-<script defer src="js/kob-main.js?v=19" id="kob-main"></script>
+<script defer src="js/kob-main.js?v=19-mobile1" id="kob-main"></script>
 </body>
 </html>
