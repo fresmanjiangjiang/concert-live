@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).fps = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).fps = '19';
 (function () {
   'use strict';
   const KOB = window.KOB;

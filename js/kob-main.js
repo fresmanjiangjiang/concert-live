@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).main = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).main = '19';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — main
    boot · venue prep (materials, light rig) · show runtime · director camera
@@ -8,6 +8,12 @@
   'use strict';
   const KOB = window.KOB;
   const P = KOB.params;
+  const mobile = KOB.mobile = !!window.KOB_MOBILE && !P.capture;
+  if (mobile) {
+    P.crowd = Math.min(P.crowd, 0.48);
+    P.drones = Math.min(P.drones, 0.55);
+    P.fireworks = Math.min(P.fireworks, 0.55);
+  }
   const $ = (s) => document.querySelector(s);
 
   const CDNS = {
@@ -41,7 +47,7 @@
     const got = window.KOB_FILES || {};
     let stale = FILES.some((f) => got[f] !== want);
     // the page itself may be stale too: compare with the copy on disk / on the server
-    if (location.protocol !== 'file:') try { const r = await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const m = /KOB_BUILD = '([^']+)'/.exec(await r.text()); if (m && m[1] !== want) stale = true; } } catch (e) { /* file:// without fetch: rely on the stamps */ }
+    if (!mobile && location.protocol !== 'file:') try { const r = await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const m = /KOB_BUILD = '([^']+)'/.exec(await r.text()); if (m && m[1] !== want) stale = true; } } catch (e) { /* file:// without fetch: rely on the stamps */ }
     if (!stale) { try { sessionStorage.removeItem('kob.reload'); } catch (e) { /* ignore */ } return true; }
     let tried = false; try { tried = sessionStorage.getItem('kob.reload') === want; sessionStorage.setItem('kob.reload', want); } catch (e) { /* ignore */ }
     if (!tried) { const u = new URL(location.href); u.searchParams.set('_r', Date.now()); location.replace(u.toString()); return false; }
@@ -52,7 +58,9 @@
   (async function boot() {
     if (!(await freshness())) return;
     console.log('[kob] build ' + window.KOB_BUILD);
-    bootUI.boot(0.05, 'Finding a three.js CDN…');
+    let engine = window.ConcertEngine, decoderPath = 'js/';
+    if (!engine || location.protocol === 'file:' || P.cdn !== 'auto') {
+    bootUI.boot(0.05, '正在连接 3D 引擎…');
     const order = P.cdn === 'auto' ? ['jsdelivr', 'unpkg', 'npmmirror'] : [P.cdn].concat(Object.keys(CDNS).filter((k) => k !== P.cdn));
     let base = null;
     for (const k of order) { try { base = await probe(CDNS[k]); break; } catch (e) { /* next */ } }
@@ -67,11 +75,33 @@
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js'),
       import('three/addons/controls/OrbitControls.js'),
     ]);
-    bootUI.boot(0.25, 'Loading the venue…');
+    engine = { THREE, GLTFLoader, DRACOLoader, OrbitControls };
+    decoderPath = base + 'examples/jsm/libs/draco/';
+    }
+    const { THREE, GLTFLoader, DRACOLoader, OrbitControls } = engine;
+    bootUI.boot(0.25, mobile ? '正在加载手机场馆 · 5.3 MB' : '正在加载场馆…');
     let buf = null;
     if (/^https?:/.test(location.protocol)) {
-      try { const r = await fetch('model.glb'); if (r.ok) buf = await r.arrayBuffer(); } catch (e) { /* fall back to the embedded copy */ }
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 90000);
+      try {
+        const r = await fetch(mobile ? 'mobile.glb' : 'model.glb', { signal: ctl.signal });
+        if (mobile && r.ok && r.body) {
+          const reader = r.body.getReader(), chunks = [];
+          let bytes = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            bytes += value.length;
+            bootUI.boot(0.25 + 0.34 * Math.min(1, bytes / 5298236), '已加载场馆 ' + (bytes / 1e6).toFixed(1) + ' MB');
+          }
+          buf = await new Blob(chunks).arrayBuffer();
+        } else if (r.ok) buf = await r.arrayBuffer();
+      } catch (e) { /* desktop can fall back to the embedded copy */ }
+      finally { clearTimeout(timer); }
     }
+    if (!buf && mobile && location.protocol !== 'file:') throw Error('场馆下载失败，请刷新重试。');
     if (!buf) {
       if (!window.__KOB_MODEL_B64) await loadScript('js/model-data.js');
       bootUI.boot(0.45, 'Decoding the embedded model…');
@@ -82,14 +112,16 @@
       buf = u8.buffer;
       try { delete window.__KOB_MODEL_B64; } catch (e) { window.__KOB_MODEL_B64 = null; }
     }
-    bootUI.boot(0.6, 'Decompressing geometry (Draco)…');
+    bootUI.boot(0.6, '正在解压场馆…');
     const draco = new DRACOLoader();
-    draco.setDecoderPath(base + 'examples/jsm/libs/draco/');
+    draco.setDecoderPath(decoderPath);
+    if (mobile) draco.setWorkerLimit(2);
     const loader = new GLTFLoader();
     loader.setDRACOLoader(draco);
     const gltf = await loader.parseAsync(buf, '');
+    draco.dispose();
     buf = null;
-    bootUI.boot(0.78, 'Rigging lights, lasers, pyro…');
+    bootUI.boot(0.78, '正在布置灯光…');
     await new Promise((r) => setTimeout(r, 20));
     await start(THREE, gltf, { OrbitControls });
   })().catch((e) => { console.error(e); bootUI.fail(String((e && e.message) || e)); });
@@ -112,6 +144,8 @@
       high:   { maxPx: 1.9e6,  msaa: 2, mirrorEvery: 1, mirrorBeams: false, groundFx: true,  dofTaps: 20, mblur: true,  beamThin: 0, pk: 1,    haze: 1,    crowdK: 1,    people: 1,    bowlPeople: 1,   drones: 1,    hunters: 4, fw: 3, laserRays: 9, flare: 1,   trees: 1,    fans: 1,   cityK: 1, outPeople: 1, shafts: 1 },
       ultra:  { maxPx: 3.6e6,  msaa: 4, mirrorEvery: 1, mirrorBeams: true,  groundFx: true,  dofTaps: 28, mblur: true,  beamThin: 0, pk: 1,    haze: 1,    crowdK: 1,    people: 1,    bowlPeople: 1,   drones: 1,    hunters: 4, fw: 3, laserRays: 9, flare: 1,   trees: 1,    fans: 1,   cityK: 1.3, outPeople: 1, shafts: 1 },
     };
+    if (mobile) Object.assign(QP.low, { maxPx: 230000, flare: 0, beamThin: 3,
+      pk: 0.28, haze: 0.16, people: 0.36, trees: 0.12, fans: 0.15, laserRays: 3, fw: 1 });
     const TIERS = ['low', 'medium', 'high', 'ultra'];
     let dynScale = 1;
 
@@ -120,7 +154,7 @@
     // NOTE: a standard (not logarithmic) depth buffer keeps early-z alive – every hidden surface
     // behind the steel lattice is rejected before shading. A dynamic near plane keeps precision.
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!P.capture, stencil: false, alpha: false });
-    if (!renderer.capabilities.isWebGL2) { bootUI.fail('This show needs WebGL 2.'); return; }
+    if (!renderer.capabilities.isWebGL2) { bootUI.fail('演出需要 WebGL 2，请使用新版 Chrome 或 Safari。'); return; }
     renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.info.autoReset = false;   // stats count the whole frame (scene + mirror + post)
@@ -142,12 +176,12 @@
         return 'high';
       } catch (e) { return 'medium'; }
     }
-    const detected = detectTier();
+    const detected = mobile ? "low" : detectTier();
     let quality = P.quality === 'auto' ? (P.capture ? 'high' : detected) : P.quality;
     let Q = QP[quality];
     // allocation sizes follow the best tier we may reach (auto never climbs above high)
-    const allocTier = quality === 'ultra' ? 'ultra' : (TIERS.indexOf(quality) < 2 && P.quality === 'auto' ? 'high' : quality);
-    const AQ = QP[allocTier === 'low' ? 'medium' : allocTier];
+    const allocTier = !mobile && P.quality === 'auto' && TIERS.indexOf(quality) < 2 ? 'high' : quality;
+    const AQ = QP[!mobile && allocTier === 'low' ? 'medium' : allocTier];
 
     const scene = new THREE.Scene();
     scene.background = null;
@@ -180,7 +214,26 @@
 
     /* ── shared uniforms ─────────────────────────────────────────────── */
     const v3u = (x, y, z) => ({ value: new V3(x, y, z) });
-    const KL_MAX = 22;
+    const KL_MAX = mobile ? 6 : 22;
+    // Keep the LED wash and the nearest active lights, without per-pixel box reflections.
+    const rigShader = mobile ? `
+      uniform vec3 uBoxL;
+      uniform int uKLN;
+      uniform vec4 uKLPos[6], uKLCol[6], uKLDir[6];
+      void kobLights(vec3 p, vec3 N, vec3 V, vec3 albedo, vec3 f0, float rough, inout vec3 dd, inout vec3 ds) {
+        vec3 d = vec3(0.,24.,0.) - p;
+        vec3 wash = uBoxL * (0.06 + 0.5 * max(0.,dot(normalize(d),N))) / (1. + dot(d,d)*0.0008);
+        for (int i=0; i<6; ++i) {
+          if (i>=uKLN) break;
+          vec3 v=uKLPos[i].xyz-p;
+          float dist=max(length(v),0.01);
+          vec3 L=v/dist;
+          float att=max(0.,1.-dist/uKLPos[i].w);
+          if(uKLCol[i].w > -1.5) att*=smoothstep(uKLCol[i].w,uKLDir[i].w,dot(-L,uKLDir[i].xyz));
+          wash+=uKLCol[i].rgb*att*att*max(dot(L,N),0.)/(4.+dist*dist);
+        }
+        dd+=albedo*wash*0.3183;
+      }` : G.kobLights;
     const U = {
       uTime: { value: 0 }, uBeatPulse: { value: 0 }, uBar: { value: 0 },
       uPalA: v3u(1, 0, 0), uPalB: v3u(1, 1, 1), uPalC: v3u(1, 1, 1), uLedAvg: v3u(0, 0, 0), uHaze: { value: P.haze },
@@ -232,7 +285,7 @@
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vKW;')
           .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvKW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-        let pars = SHOW_DECL + G.noise + G.stdPars + G.uplight + G.kobLights + `\nuniform float uSeatGlow; uniform sampler2D uMirror; uniform mat4 uMirrorVP; uniform float uMirrorK; uniform float uMirrorY;\n`;
+        let pars = SHOW_DECL + G.noise + G.stdPars + G.uplight + rigShader + `\nuniform float uSeatGlow; uniform sampler2D uMirror; uniform mat4 uMirrorVP; uniform float uMirrorK; uniform float uMirrorY;\n`;
         if (opts.crowd) pars += G.crowd;
         if (opts.pars) pars += opts.pars;
         let frag = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + pars);
@@ -253,7 +306,7 @@
           { float cb; vec3 cc = crowdField(vKW + vec3(0.0, 1.3, 0.0), 0.5, cb);
             reflectedLight.directDiffuse += cc * cb * uSeatGlow * diffuseColor.rgb;
             totalEmissiveRadiance += cc * cb * uSeatGlow * 0.12; }`;
-        if (opts.mirror) post += `
+        if (opts.mirror && !mobile) post += `
           if (nW.y > 0.9 && abs(vKW.y - uMirrorY) < 0.7) {
             vec4 mc = uMirrorVP * vec4(vKW, 1.0);
             vec2 muv = mc.xy / mc.w * 0.5 + 0.5;
@@ -268,7 +321,8 @@
         frag = frag.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + post);
         sh.fragmentShader = frag;
       };
-      mat.customProgramCacheKey = () => 'kob_' + key;
+      const shared = mobile && !opts.pars && !opts.emissive && !opts.post && !opts.surface && !opts.crowd;
+      mat.customProgramCacheKey = () => 'kob_' + (shared ? (opts.uplight ? 'up' : 'base') : key);
       mat.needsUpdate = true;
       return mat;
     }
@@ -678,6 +732,8 @@
       for (const m of seatMeshes) sampleSurface(m, Math.round(bowlN / seatMeshes.length), 0.5, 1.2, crowdPos, crowdR, crowdK, R, 0.22);
       bowlEnd = crowdR.length;
       const blocks = Object.keys(NODES).filter((n) => /^AU_Block_(East|West|North|South)_[AB]$/.test(n));
+      // The mobile crowd uses lit points and silhouettes in place of individual field seats.
+      if (mobile) for (const name of blocks) NODES[name].visible = false;
       const per = Math.round(11304 * Math.min(1, P.crowd) / Math.max(1, blocks.length));
       for (const n of blocks) NODES[n].traverse((o) => { if (o.isMesh) sampleSurface(o, per, 0.8, 1.1, crowdPos, crowdR, crowdK, R, 0.15); });
     }
@@ -719,7 +775,7 @@
     const deckWash = new THREE.SpotLight(0xfff0dd, 0, 0, Math.PI * 0.42, 0.7, 2);
     deckWash.position.set(0, 13.2, 0); deckWash.target.position.set(0, 3.3, 0);
     deckWash.castShadow = true;
-    deckWash.shadow.mapSize.set(2048, 2048); deckWash.shadow.camera.near = 2; deckWash.shadow.camera.far = 40; deckWash.shadow.bias = -0.0004;
+    deckWash.shadow.mapSize.setScalar(mobile ? 512 : 2048); deckWash.shadow.camera.near = 2; deckWash.shadow.camera.far = 40; deckWash.shadow.bias = -0.0004;
     scene.add(deckWash, deckWash.target);
     const floods = new THREE.DirectionalLight(0xe8f0ff, 0); floods.position.set(30, 200, 60); scene.add(floods);
     scene.traverse((o) => { if (o.isLight) o.layers.enableAll(); });
@@ -889,7 +945,7 @@
     }
 
     /* ── post ────────────────────────────────────────────────────────── */
-    const post = KOB.makePost(THREE, renderer, { msaa: Q.msaa, noiseTex });
+    const post = KOB.makePost(THREE, renderer, { msaa: Q.msaa, noiseTex, mobile });
     let RW = 2, RH = 2;
     // show mode with cinematic bars renders only the visible 2.2:1 picture (the bars cover the rest)
     let cropped = false, cropTok = 0;
@@ -1770,6 +1826,7 @@
 
     /* ── preroll: simulate the last few seconds so nothing starts empty ─ */
     function preroll(sec) {
+      if (mobile) sec = Math.min(sec, 0.3);
       const step = 1 / 20;
       const target = showT;
       const saveMode = app.mode, savePause = app.paused;
@@ -1788,8 +1845,8 @@
        re-allocation is the only hitch it can cause – no shader is ever recompiled. */
     let last = performance.now();
     const ft = new Float32Array(90); let ftI = 0, ftN = 0;
-    let adaptCool = 4, goodT = 0, statT = 0, minDt = 1;
-    const frameMin = P.fps > 0 ? 1 / P.fps : 0;
+    let adaptCool = mobile ? 1 : 4, goodT = 0, statT = 0, minDt = 1;
+    const frameMin = P.fps > 0 ? 1 / P.fps : mobile ? 1 / 30 : 0;
     let capAcc = 0;
     function loop(now) {
       requestAnimationFrame(loop);
@@ -1806,7 +1863,7 @@
       ft[ftI] = dt; ftI = (ftI + 1) % ft.length; ftN = Math.min(ft.length, ftN + 1);
       minDt = Math.min(minDt * 1.002 + 0.00001, dt);
       statT += dt; adaptCool -= dt;
-      if (statT > 0.5 && ftN >= 30) {
+      if (statT > 0.5 && ftN >= (mobile ? 10 : 30)) {
         statT = 0;
         let sum = 0; for (let i = 0; i < ftN; i++) sum += ft[i];
         const avg = sum / ftN;
@@ -1814,7 +1871,7 @@
         if (autoQ && !P.scale && adaptCool <= 0 && document.visibilityState === 'visible') {
           if (avg > target * 1.4) {
             goodT = 0; adaptCool = 3;
-            if (dynScale > 0.74) { dynScale = Math.max(0.72, dynScale * 0.88); resize(); }
+            if (dynScale > (mobile ? 0.58 : 0.74)) { dynScale = Math.max(mobile ? 0.56 : 0.72, dynScale * 0.88); resize(); }
             else { const ti = TIERS.indexOf(quality); if (ti > 0) { dynScale = 0.9; applyTier(TIERS[ti - 1]); ui.setQuality('auto', quality); adaptCool = 5; } }
             ftN = 0;
           } else if (avg < target * 1.12) {
@@ -1890,7 +1947,8 @@
     app.flyKeys = app.flyKeys || new Set();
 
     /* ── go ──────────────────────────────────────────────────────────── */
-    bootUI.boot(0.88, 'Compiling shaders…');
+    bootUI.boot(0.88, mobile ? '正在准备舞台画面，首次打开需要一些时间…' : '正在准备舞台画面…');
+    if (mobile) await new Promise(r => setTimeout(r, 30));
     preroll(4);
     if (P.mode === 'fps') {
       app.setMode('fps');
@@ -1903,10 +1961,13 @@
     }
     stepCamera(0, performance.now());
     // compile every program now (behind the boot screen) instead of hitching on first sight
-    try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { console.warn(e); }
+    if (!mobile || renderer.extensions.has('KHR_parallel_shader_compile')) {
+      try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { console.warn(e); }
+    }
+    if (mobile) bootUI.boot(0.96, '正在绘制首帧…');
     renderFrame(performance.now());   // post, mirror and shadow programs
     // boot benchmark (auto): time a few frames from a heavy vantage point and settle the tier
-    if (autoQ && !P.capture && !P.scale) {
+    if (!mobile && autoQ && !P.capture && !P.scale) {
       bootUI.boot(0.94, 'Calibrating for this GPU…');
       const gl = renderer.getContext(), px = new Uint8Array(4);
       const sp = camera.position.clone(), sq = camera.quaternion.clone();

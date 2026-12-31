@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).glsl = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).glsl = '19';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — GLSL library
    All world-space maths is in three.js / glTF space (Y up).

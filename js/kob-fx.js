@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).fx = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).fx = '19';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — effects warehouse
    beams · lasers · particle pools · fireworks · pyro · crowd · drones · haze

@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).world = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).world = '19';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — the world outside the Nest (Olympic Green at night)
    dragon-shaped lake · central axis · walkways and roads · street lamps · trees · fans outside

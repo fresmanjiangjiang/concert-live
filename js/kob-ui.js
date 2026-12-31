@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).ui = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).ui = '19';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — interface
    SHOW (directed), EXPLORE (free camera), FPS (first-person walking).
@@ -298,7 +298,7 @@
         lowerT += dt;
         if (lowerT > 7 && lower.classList.contains('show')) lower.classList.remove('show');
         // title cards
-        const open = P.titles && mode === 'play' && t > 0.6 && t < 7.4;
+        const open = P.titles && mode === 'play' && t > 0.6 && t < (KOB.mobile ? 2.6 : 7.4);
         const close = P.titles && mode === 'play' && t > 127.6 && t < 134.4;
         if (open !== ui._open) {
           ui._open = open; card.classList.toggle('open', open);

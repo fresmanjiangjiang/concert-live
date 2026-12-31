@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).audio = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).audio = '19';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — procedural stadium soundtrack (WebAudio)
    128 BPM, A minor (i–VI–III–VII). Locked to the show clock so beats land on

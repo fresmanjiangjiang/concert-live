@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).music = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).music = '19';
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);

@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).params = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).params = '19';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — parameters
    Merges (lowest → highest priority):

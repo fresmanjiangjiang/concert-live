@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).post = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).post = '19';
 /* ═══════════════════════════════════════════════════════════════════
    KING OF BEASTS — camera / lens pipeline
    scene (HDR, MSAA, depth) → atmosphere + in-scatter → DOF → motion blur
@@ -24,7 +24,7 @@
 
     let W = 2, H = 2;
     let sceneRT, atmosRT, dofRT, lensRT, down = [], up = [], streakA, streakB, shaftRT;
-    const LEVELS = 7;
+    const LEVELS = opts.mobile ? 4 : 7;
 
     const vl = []; for (let i = 0; i < 18; i++) vl.push(new THREE.Vector4());
     const vc = []; for (let i = 0; i < 18; i++) vc.push(new THREE.Vector3());

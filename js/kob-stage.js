@@ -1,4 +1,4 @@
-(window.KOB_FILES = window.KOB_FILES || {}).stage = '18';
+(window.KOB_FILES = window.KOB_FILES || {}).stage = '19';
 (function () {
   'use strict';
   const KOB = window.KOB;

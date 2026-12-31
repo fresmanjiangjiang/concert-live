@@ -89,6 +89,14 @@ body:not(.is-booting) #boot { opacity: 0; visibility: hidden; pointer-events: no
   animation: bootGlow 3.2s ease-in-out infinite;
 }
 @keyframes bootGlow { 50% { filter: drop-shadow(0 0 48px rgba(255, 120, 40, .62)); } }
+body:not(.is-booting) .boot__title { animation: none; }
+@media (pointer: coarse) {
+  .boot__title { animation: none; }
+  #boot .boot__msg { font-size: 13px; color: var(--ink-2); }
+  #boot .boot__bar { height: 3px; }
+  .boot__bar i::after { content: ""; display: block; height: 100%; background: linear-gradient(90deg, transparent, #fff2d4, transparent); animation: bootSweep 1.6s linear infinite; }
+  @keyframes bootSweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+}
 .boot__sub { font: 500 13px/1 var(--display); letter-spacing: .42em; padding-left: .42em; color: var(--gold); }
 .boot__load { width: 100%; margin-top: 52px; transition: opacity .6s var(--ease); }
 .boot__bar { margin: 0 auto 14px; width: 62%; height: 1px; background: var(--hair); overflow: hidden; }
