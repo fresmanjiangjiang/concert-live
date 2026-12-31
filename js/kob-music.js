@@ -84,7 +84,7 @@
       $('songOriginal').disabled = !local;
       $('songMute').textContent = KOBAudio.isOn() ? '一键静音' : '取消静音';
       const msg = problem || (!tracks.length
-        ? '内置 39 首曲目名称。点「歌单」关联本机音频，或用「添加歌曲」多选歌曲和同名 LRC。文件不上传。'
+        ? (hasManifest ? '歌单为空。' : '未找到歌单。') + '把歌曲放入 music，双击「更新歌单」后刷新。'
         : local && !KOBAudio.isOn() ? '总声音已静音 · 按 M 或点「取消静音」' : '');
       $('songMessage').textContent = msg;
       $('songMessage').hidden = !msg;

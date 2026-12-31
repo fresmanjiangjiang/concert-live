@@ -2059,6 +2059,7 @@
       const withSound = await ui.gate();
       app._audioTried = true;
       if (withSound && !KOBAudio.isOn()) app.toggleSound();
+      if (withSound) document.getElementById('songPlay').click();
       if (P.mode === 'play' && !P.chapter && !P.t) { showT = 0; resetFx(); preroll(3); lastShow = showT; }
     }
     fade = 0; lastRF = 0;          // the show fades up from black once the curtain lifts
